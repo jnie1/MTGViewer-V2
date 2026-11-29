@@ -178,7 +178,7 @@ func fetchCardHistory(c *gin.Context) {
 		return
 	}
 
-	history := transactions.MergeCardHistory(cardMatches[0], changes, logGroups)
+	history := transactions.MergeCardHistory(changes, logGroups)
 	c.JSON(http.StatusOK, history)
 }
 
@@ -188,5 +188,5 @@ func AddTransactionRoutes(router gin.IRouter) {
 	group.GET("/:group", fetchCardTransaction)
 	group.GET("/:group/cards", fetchCardLogs)
 	group.PUT("/:group/description", auth.IsAuthorized, auth.IsAdmin, updateDescription)
-	group.GET("/card/:scryfallId", fetchCardHistory)
+	group.GET("/history/:scryfallId", fetchCardHistory)
 }

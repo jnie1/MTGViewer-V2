@@ -21,10 +21,3 @@ export interface ICardTransfer {
   delta: number;
   withContainerId?: number;
 }
-
-export interface ICardHistory {
-  scryfallId: string;
-  name: string;
-  imageUrls: ICard['imageUrls'];
-  transactions: ICardTransaction[];
-}

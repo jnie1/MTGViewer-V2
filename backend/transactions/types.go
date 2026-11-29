@@ -46,11 +46,6 @@ type ContainerTransfers struct {
 	Cards         []CardTransfer `json:"cards"`
 }
 
-type CardHistory struct {
-	cards.CardImagePreview
-	Transactions []CardTransaction `json:"transactions"`
-}
-
 func ToScryfallIds(logs []CardLogPreview) uuid.UUIDs {
 	uniqIds := make(map[uuid.UUID]struct{})
 	var v struct{}
