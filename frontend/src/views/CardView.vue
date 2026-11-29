@@ -7,7 +7,6 @@ import CardImage from '@/cards/CardImage.vue';
 import PrintCartItem from '@/cart/PrintCartItem.vue';
 import ManaIcons from '@/cards/ManaIcons.vue';
 import type { ICardHistory } from '@/transaction/types';
-import ChangeLogs from '@/transaction/ChangeLogs.vue';
 
 defineOptions({
   async beforeRouteEnter({ params: { scryfallId }, meta }) {
@@ -76,7 +75,34 @@ const history = routeData<ICardHistory>(meta, `/logs/card/${scryfallId}`);
     </v-container>
     <v-container v-if="history?.transactions && history.transactions.length > 0">
       <h2>History</h2>
-      <change-logs :logs="history.transactions" />
+      <v-table density="comfortable">
+        <thead>
+          <tr>
+            <th class="time-col">Time</th>
+            <th>Description</th>
+            <th>Action</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="log in history.transactions" :key="log.groupId">
+            <td class="time-col">
+              <router-link
+                :to="{ name: 'transaction', params: { groupId: log.groupId } }"
+                class="clickable"
+              >
+                {{ new Date(log.time).toLocaleString() }}
+              </router-link>
+            </td>
+            <td>{{ log.description }}</td>
+            <td>
+              <i v-if="log.total < 0">Removed</i>
+              <i v-else>Added</i>
+            </td>
+            <td>{{ Math.abs(log.total) }}</td>
+          </tr>
+        </tbody>
+      </v-table>
     </v-container>
   </main>
 </template>
