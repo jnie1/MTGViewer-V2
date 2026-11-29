@@ -6,10 +6,12 @@ import type { ICardContainerMatch } from '@/containers/types';
 import CardImage from '@/cards/CardImage.vue';
 import PrintCartItem from '@/cart/PrintCartItem.vue';
 import ManaIcons from '@/cards/ManaIcons.vue';
+import type { ICardHistory } from '@/transaction/types';
+import ChangeLogs from '@/transaction/ChangeLogs.vue';
 
 defineOptions({
   async beforeRouteEnter({ params: { scryfallId }, meta }) {
-    const redirect = await loadRouteData(meta, `/cards/${scryfallId}`);
+    const redirect = await loadRouteData(meta, `/cards/${scryfallId}`, `/logs/card/${scryfallId}`);
     if (redirect) return redirect;
   },
 });
@@ -20,6 +22,7 @@ const {
 } = useRoute();
 
 const matches = routeData<ICardContainerMatch>(meta, `/cards/${scryfallId}`);
+const history = routeData<ICardHistory>(meta, `/logs/card/${scryfallId}`);
 </script>
 
 <template>
@@ -70,6 +73,9 @@ const matches = routeData<ICardContainerMatch>(meta, `/cards/${scryfallId}`);
           </v-expansion-panel-text>
         </v-expansion-panel>
       </v-expansion-panels>
+    </v-container>
+    <v-container v-if="history?.transactions && history.transactions.length > 0">
+      <change-logs :logs="history.transactions" />
     </v-container>
   </main>
 </template>
