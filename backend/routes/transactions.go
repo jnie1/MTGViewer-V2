@@ -188,5 +188,5 @@ func AddTransactionRoutes(router gin.IRouter) {
 	group.GET("/:group", fetchCardTransaction)
 	group.GET("/:group/cards", fetchCardLogs)
 	group.PUT("/:group/description", auth.IsAuthorized, auth.IsAdmin, updateDescription)
-	group.GET("/card/:scryfalllId", fetchCardHistory)
+	group.GET("/card/:scryfallId", fetchCardHistory)
 }

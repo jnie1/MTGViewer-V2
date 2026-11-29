@@ -77,7 +77,7 @@ func GetLogGroups(ctx context.Context, groupIds uuid.UUIDs) ([]LogGroup, error) 
 	row, err := db.QueryContext(ctx, `
 		SELECT lg.log_group_id, lg.time, lg.description
 		FROM log_groups AS lg
-		WHERE lg.group_id = ANY($1);`, groupIds)
+		WHERE lg.log_group_id = ANY($1);`, groupIds)
 
 	if err != nil {
 		return nil, err
