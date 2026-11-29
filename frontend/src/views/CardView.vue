@@ -75,6 +75,7 @@ const history = routeData<ICardHistory>(meta, `/logs/card/${scryfallId}`);
       </v-expansion-panels>
     </v-container>
     <v-container v-if="history?.transactions && history.transactions.length > 0">
+      <h2>History</h2>
       <change-logs :logs="history.transactions" />
     </v-container>
   </main>
