@@ -234,7 +234,7 @@ func groupDeltasByCard(logs []CardLogPreview) map[uuid.UUID][]containers.Contain
 	return changesByCard
 }
 
-func MergeCardHistory(fullCard cards.Card, changes []CardChangePreview, logGroups []LogGroup) CardHistory {
+func MergeCardHistory(fullCard cards.Card, changes []CardLogPreview, logGroups []LogGroup) CardHistory {
 	deltas := map[uuid.UUID]int{}
 	for _, change := range changes {
 		if change.FromContainerId != nil && change.ToContainerId == nil {

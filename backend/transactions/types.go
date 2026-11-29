@@ -26,14 +26,8 @@ type LogGroup struct {
 }
 
 type CardLogPreview struct {
-	ScryfallId      uuid.UUID
-	FromContainerId *int
-	ToContainerId   *int
-	Amount          int
-}
-
-type CardChangePreview struct {
 	GroupId         uuid.UUID
+	ScryfallId      uuid.UUID
 	FromContainerId *int
 	ToContainerId   *int
 	Amount          int
@@ -96,7 +90,7 @@ func ToContainerIds(logs []CardLogPreview) []int {
 	return ids
 }
 
-func ToGroupIds(changes []CardChangePreview) uuid.UUIDs {
+func ToGroupIds(changes []CardLogPreview) uuid.UUIDs {
 	uniqIds := make(map[uuid.UUID]struct{})
 	var v struct{}
 	for _, change := range changes {

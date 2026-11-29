@@ -104,7 +104,7 @@ func GetLogGroups(ctx context.Context, groupIds uuid.UUIDs) ([]LogGroup, error) 
 func GetLogs(ctx context.Context, groupId uuid.UUID) ([]CardLogPreview, error) {
 	db := database.Instance()
 	row, err := db.QueryContext(ctx, `
-		SELECT t.scryfall_id, t.from_container_id, t.to_container_id, t.amount
+		SELECT t.log_group_id, t.scryfall_id, t.from_container_id, t.to_container_id, t.amount
 		FROM transactions AS t
 		WHERE t.log_group_id = $1;`, groupId)
 
@@ -117,7 +117,7 @@ func GetLogs(ctx context.Context, groupId uuid.UUID) ([]CardLogPreview, error) {
 
 	for row.Next() {
 		var log CardLogPreview
-		if err := row.Scan(&log.ScryfallId, &log.FromContainerId, &log.ToContainerId, &log.Amount); err != nil {
+		if err := row.Scan(&log.GroupId, &log.ScryfallId, &log.FromContainerId, &log.ToContainerId, &log.Amount); err != nil {
 			return nil, err
 		}
 		logs = append(logs, log)
@@ -133,7 +133,7 @@ func GetLogs(ctx context.Context, groupId uuid.UUID) ([]CardLogPreview, error) {
 func GetLogsFromRange(ctx context.Context, logRange LogRange) ([]CardLogPreview, error) {
 	db := database.Instance()
 	row, err := db.QueryContext(ctx, `
-		SELECT t.scryfall_id, t.from_container_id, t.to_container_id, t.amount
+		SELECT t.log_group_id, t.scryfall_id, t.from_container_id, t.to_container_id, t.amount
 		FROM transactions AS t
 		JOIN log_groups AS lg ON lg.log_group_id = t.log_group_id
 		WHERE lg.time >= $1 AND lg.time <= $2;`, logRange.Start, logRange.End)
@@ -147,7 +147,7 @@ func GetLogsFromRange(ctx context.Context, logRange LogRange) ([]CardLogPreview,
 
 	for row.Next() {
 		var log CardLogPreview
-		if err := row.Scan(&log.ScryfallId, &log.FromContainerId, &log.ToContainerId, &log.Amount); err != nil {
+		if err := row.Scan(&log.GroupId, &log.ScryfallId, &log.FromContainerId, &log.ToContainerId, &log.Amount); err != nil {
 			return nil, err
 		}
 		logs = append(logs, log)
@@ -160,10 +160,10 @@ func GetLogsFromRange(ctx context.Context, logRange LogRange) ([]CardLogPreview,
 	return logs, nil
 }
 
-func GetCardChanges(ctx context.Context, scryfallId uuid.UUID) ([]CardChangePreview, error) {
+func GetCardChanges(ctx context.Context, scryfallId uuid.UUID) ([]CardLogPreview, error) {
 	db := database.Instance()
 	row, err := db.QueryContext(ctx, `
-		SELECT t.log_group_id, t.from_container_id, t.to_container_id, t.amount
+		SELECT t.log_group_id, t.scryfall_id, t.from_container_id, t.to_container_id, t.amount
 		FROM transactions AS t
 		WHERE t.scryfall_id = $1;`, scryfallId)
 
@@ -172,11 +172,11 @@ func GetCardChanges(ctx context.Context, scryfallId uuid.UUID) ([]CardChangePrev
 	}
 
 	defer row.Close()
-	var changes []CardChangePreview
+	var changes []CardLogPreview
 
 	for row.Next() {
-		var change CardChangePreview
-		if err := row.Scan(&change.GroupId, &change.FromContainerId, &change.ToContainerId, &change.Amount); err != nil {
+		var change CardLogPreview
+		if err := row.Scan(&change.GroupId, &change.ScryfallId, &change.FromContainerId, &change.ToContainerId, &change.Amount); err != nil {
 			return nil, err
 		}
 		changes = append(changes, change)
