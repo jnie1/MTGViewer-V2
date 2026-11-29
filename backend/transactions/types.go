@@ -54,13 +54,7 @@ type ContainerTransfers struct {
 
 type CardHistory struct {
 	cards.CardImagePreview
-	Transactions []CardTransactionPreview `json:"transactions"`
-}
-
-type CardTransactionPreview struct {
-	GroupId uuid.UUID `json:"groupId"`
-	Time    time.Time `json:"time"`
-	Delta   int       `json:"delta"`
+	Transactions []CardTransaction `json:"transactions"`
 }
 
 func ToScryfallIds(logs []CardLogPreview) uuid.UUIDs {

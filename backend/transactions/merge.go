@@ -244,12 +244,12 @@ func MergeCardHistory(fullCard cards.Card, changes []CardChangePreview, logGroup
 		}
 	}
 
-	cardTransactions := make([]CardTransactionPreview, len(logGroups))
+	cardTransactions := make([]CardTransaction, len(logGroups))
 	for i, group := range logGroups {
-		cardTransactions[i] = CardTransactionPreview{group.GroupId, group.Time, deltas[group.GroupId]}
+		cardTransactions[i] = CardTransaction{group.GroupId, group.Time, deltas[group.GroupId], group.Description}
 	}
 
-	slices.SortFunc(cardTransactions, func(a, b CardTransactionPreview) int {
+	slices.SortFunc(cardTransactions, func(a, b CardTransaction) int {
 		return -a.Time.Compare(b.Time)
 	})
 
