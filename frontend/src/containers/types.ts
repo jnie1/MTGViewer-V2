@@ -7,11 +7,6 @@ export interface ICardContainer {
   prints: ICardPrint[];
 }
 
-export interface ICardContainerMatch {
-  card: ICard;
-  containers: ICardContainer[];
-}
-
 export interface IContainer {
   containerId: number;
   name: string;

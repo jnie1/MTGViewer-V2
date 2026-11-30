@@ -1,4 +1,4 @@
-import type { LocationQuery, RouteMeta } from 'vue-router';
+import type { LocationQuery, RouteLocationAsRelativeGeneric, RouteMeta } from 'vue-router';
 import fetchApi from './api';
 import ResponseError from './ResponseError';
 
@@ -11,8 +11,10 @@ export async function loadRouteData(meta: RouteMeta, ...paths: string[]) {
     await Promise.all(loads);
   } catch (e) {
     if (e instanceof ResponseError && e.status === 401) {
-      return { name: 'login', replace: true };
+      const redirect: RouteLocationAsRelativeGeneric = { name: 'login', replace: true };
+      return redirect;
     }
+    throw e;
   }
 }
 

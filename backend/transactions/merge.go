@@ -233,3 +233,28 @@ func groupDeltasByCard(logs []CardLogPreview) map[uuid.UUID][]containers.Contain
 
 	return changesByCard
 }
+
+func MergeCardHistory(changes []CardLogPreview, logGroups []LogGroup) []CardTransaction {
+	deltas := map[uuid.UUID]int{}
+	for _, change := range changes {
+		if change.FromContainerId != nil && change.ToContainerId == nil {
+			deltas[change.GroupId] -= change.Amount
+		} else {
+			deltas[change.GroupId] += change.Amount
+		}
+	}
+
+	cardTransactions := make([]CardTransaction, len(logGroups))
+	for i, group := range logGroups {
+		delta := deltas[group.GroupId]
+		if delta != 0 {
+			cardTransactions[i] = CardTransaction{group.GroupId, group.Time, delta, group.Description}
+		}
+	}
+
+	slices.SortFunc(cardTransactions, func(a, b CardTransaction) int {
+		return -a.Time.Compare(b.Time)
+	})
+
+	return cardTransactions
+}

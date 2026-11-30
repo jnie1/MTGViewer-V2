@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/jnie1/MTGViewer-V2/auth"
 	"github.com/jnie1/MTGViewer-V2/cards"
 	"github.com/jnie1/MTGViewer-V2/containers"
@@ -72,6 +73,54 @@ func fetchContainerCards(c *gin.Context) {
 	}
 
 	result, err := cards.JoinCardAmounts(matches, amounts)
+	if err != nil {
+		c.AbortWithError(http.StatusInternalServerError, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, result)
+}
+
+func fetchCardLocations(c *gin.Context) {
+	var params struct {
+		ScryfallId uuid.UUID `uri:"scryfallId,parser=encoding.TextUnmarshaler" binding:"required"`
+	}
+
+	if err := c.ShouldBindUri(&params); err != nil {
+		c.AbortWithError(http.StatusBadRequest, err)
+		return
+	}
+
+	ctx := c.Request.Context()
+	cardMatches, err := cards.FetchCollection(ctx, params.ScryfallId)
+
+	if err != nil {
+		c.AbortWithError(http.StatusInternalServerError, err)
+		return
+	}
+
+	if len(cardMatches) != 1 {
+		c.AbortWithStatus(http.StatusNotFound)
+		return
+	}
+
+	oracleIds := []uuid.UUID{cardMatches[0].OracleId}
+	deposits, err := containers.SearchDepositsByOracleId(ctx, oracleIds)
+
+	if err != nil {
+		c.AbortWithError(http.StatusNotFound, err)
+		return
+	}
+
+	containerIds := containers.ToContainerIds(deposits)
+	boxes, err := containers.GetContainerPreviews(ctx, containerIds)
+
+	if err != nil {
+		c.AbortWithError(http.StatusNotFound, err)
+		return
+	}
+
+	result, err := containers.JoinContainerDeposits(boxes, deposits)
 	if err != nil {
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
@@ -171,6 +220,7 @@ func AddContainerRoutes(router gin.IRouter) {
 	group.GET("", fetchContainerPreviews)
 	group.GET("/:container", fetchContainer)
 	group.GET("/:container/cards", fetchContainerCards)
+	group.GET("/locations/:scryfallId", fetchCardLocations)
 	group.GET("/prune", auth.IsAuthorized, auth.IsAdmin, checkPrune)
 	group.POST("/prune", auth.IsAuthorized, auth.IsAdmin, applyPrune)
 }

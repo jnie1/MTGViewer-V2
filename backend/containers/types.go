@@ -46,11 +46,6 @@ type CardDeposit struct {
 	cards.CardAmountPreview
 }
 
-type CardContainerMatch struct {
-	Card       cards.Card         `json:"card"`
-	Containers []ContainerDeposit `json:"containers"`
-}
-
 type ContainersPrunePreview struct {
 	ContainerId   int                     `json:"containerId"`
 	ContainerName string                  `json:"containerName"`
