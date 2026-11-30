@@ -54,42 +54,17 @@ func fetchCard(c *gin.Context) {
 	ctx := c.Request.Context()
 	matches, err := cards.FetchCollection(ctx, params.ScryfallId)
 
-	if len(matches) == 0 {
-		c.AbortWithStatus(http.StatusNotFound)
-		return
-	}
-
-	if len(matches) > 1 {
-		c.AbortWithStatus(http.StatusInternalServerError)
-		return
-	}
-
-	cardFound := matches[0]
-	deposits, err := containers.SearchDepositsByOracleId(ctx, []uuid.UUID{cardFound.OracleId})
-	if err != nil {
-		c.AbortWithError(http.StatusNotFound, err)
-		return
-	}
-
-	containerIds := containers.ToContainerIds(deposits)
-	boxes, err := containers.GetContainerPreviews(ctx, containerIds)
-	if err != nil {
-		c.AbortWithError(http.StatusNotFound, err)
-		return
-	}
-
-	boxDeposits, err := containers.JoinContainerDeposits(boxes, deposits)
 	if err != nil {
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 
-	result := containers.CardContainerMatch{
-		Card:       cardFound,
-		Containers: boxDeposits,
+	if len(matches) != 1 {
+		c.AbortWithStatus(http.StatusNotFound)
+		return
 	}
 
-	c.JSON(http.StatusOK, result)
+	c.JSON(http.StatusOK, matches[0])
 }
 
 func fetchRandomCard(c *gin.Context) {
