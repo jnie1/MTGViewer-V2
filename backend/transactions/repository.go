@@ -172,21 +172,21 @@ func GetCardChanges(ctx context.Context, scryfallId uuid.UUID) ([]CardLogPreview
 	}
 
 	defer row.Close()
-	var changes []CardLogPreview
+	var logs []CardLogPreview
 
 	for row.Next() {
-		var change CardLogPreview
-		if err := row.Scan(&change.GroupId, &change.ScryfallId, &change.FromContainerId, &change.ToContainerId, &change.Amount); err != nil {
+		var log CardLogPreview
+		if err := row.Scan(&log.GroupId, &log.ScryfallId, &log.FromContainerId, &log.ToContainerId, &log.Amount); err != nil {
 			return nil, err
 		}
-		changes = append(changes, change)
+		logs = append(logs, log)
 	}
 
 	if err := row.Err(); err != nil {
 		return nil, err
 	}
 
-	return changes, nil
+	return logs, nil
 
 }
 

@@ -85,11 +85,11 @@ func ToContainerIds(logs []CardLogPreview) []int {
 	return ids
 }
 
-func ToGroupIds(changes []CardLogPreview) uuid.UUIDs {
+func ToGroupIds(logs []CardLogPreview) uuid.UUIDs {
 	uniqIds := make(map[uuid.UUID]struct{})
 	var v struct{}
-	for _, change := range changes {
-		uniqIds[change.GroupId] = v
+	for _, log := range logs {
+		uniqIds[log.GroupId] = v
 	}
 
 	ids := make([]uuid.UUID, len(uniqIds))
