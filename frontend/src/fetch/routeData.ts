@@ -1,16 +1,8 @@
-import type {
-  LocationQuery,
-  NavigationGuardReturn,
-  RouteLocationAsRelativeGeneric,
-  RouteMeta,
-} from 'vue-router';
+import type { LocationQuery, RouteLocationAsRelativeGeneric, RouteMeta } from 'vue-router';
 import fetchApi from './api';
 import ResponseError from './ResponseError';
 
-export async function loadRouteData(
-  meta: RouteMeta,
-  ...paths: string[]
-): Promise<NavigationGuardReturn> {
+export async function loadRouteData(meta: RouteMeta, ...paths: string[]) {
   try {
     const loads: Promise<void>[] = [];
     for (const path of new Set(paths)) {
@@ -21,9 +13,6 @@ export async function loadRouteData(
     if (e instanceof ResponseError && e.status === 401) {
       const redirect: RouteLocationAsRelativeGeneric = { name: 'login', replace: true };
       return redirect;
-    }
-    if (e instanceof Error) {
-      return e;
     }
     throw e;
   }
