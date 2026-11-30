@@ -187,7 +187,6 @@ func GetCardChanges(ctx context.Context, scryfallId uuid.UUID) ([]CardLogPreview
 	}
 
 	return logs, nil
-
 }
 
 func UpdateDescription(ctx context.Context, groupId uuid.UUID, description *string) error {

@@ -33,6 +33,7 @@ func fetchCollection(c *gin.Context) {
 
 	ctx := c.Request.Context()
 	result, err := cards.FetchCollection(ctx, query.ScryfallIds...)
+
 	if err != nil {
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return

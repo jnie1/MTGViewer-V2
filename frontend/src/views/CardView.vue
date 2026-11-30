@@ -2,12 +2,12 @@
 import { useRoute } from 'vue-router';
 import { loadRouteData, routeData } from '@/fetch/routeData';
 import { capitalize } from '@/utils';
-import CardImage from '@/cards/CardImage.vue';
-import PrintCartItem from '@/cart/PrintCartItem.vue';
-import ManaIcons from '@/cards/ManaIcons.vue';
-import type { ICardTransaction } from '@/transaction/types';
 import type { ICard } from '@/cards/types';
 import type { ICardContainer } from '@/containers/types';
+import type { ICardTransaction } from '@/transaction/types';
+import CardImage from '@/cards/CardImage.vue';
+import ManaIcons from '@/cards/ManaIcons.vue';
+import PrintCartItem from '@/cart/PrintCartItem.vue';
 
 defineOptions({
   async beforeRouteEnter({ params: { scryfallId }, meta }) {
