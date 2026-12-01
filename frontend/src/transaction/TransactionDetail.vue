@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import fetchApi from '@/fetch/api';
 import type { ICardTransaction, IContainerTransfers } from './types';
 import { isAdmin } from '@/fetch/auth';
@@ -11,17 +11,45 @@ interface ITransactionProps {
 
 const { log, transfers } = defineProps<ITransactionProps>();
 
+const search = ref<string | null>('');
+const openPanels = ref<IContainerTransfers['containerId'][]>([]);
+const panelsRef = useTemplateRef<{ $el: HTMLElement }>('panelsRef');
+let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+
 const loading = ref(false);
 const disabled = ref(true);
 const description = ref(log.description);
 
+const searchTerm = computed(() => (search.value ?? '').trim().toLowerCase());
+
 const transactionAt = new Date(log.time);
 const containersById = new Map(transfers.map((ct) => [ct.containerId, ct.containerName]));
+
+function isMatch(name: string) {
+  return !!searchTerm.value && name.toLowerCase().includes(searchTerm.value);
+}
 
 watch(description, () => {
   disabled.value = false;
 });
 
+watch(searchTerm, (term) => {
+  openPanels.value = term
+    ? transfers
+        .filter((transfer) => transfer.cards.some((card) => isMatch(card.name)))
+        .map((transfer) => transfer.containerId)
+    : [];
+
+  clearTimeout(scrollTimer);
+  if (!term) return;
+
+  scrollTimer = setTimeout(() => {
+    panelsRef.value?.$el
+      .querySelector<HTMLElement>('.match-row')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 400);
+});
+onUnmounted(() => clearTimeout(scrollTimer));
 const handleCheck = async () => {
   disabled.value = true;
   loading.value = true;
@@ -55,8 +83,25 @@ const handleCheck = async () => {
       <v-btn icon="$complete" variant="plain" :disabled @click="handleCheck" />
     </template>
   </v-textarea>
-  <v-expansion-panels v-if="transfers && transfers.length > 0" variant="default" multiple>
-    <v-expansion-panel v-for="transfer in transfers" :key="transfer.containerId">
+  <v-text-field
+    v-model="search"
+    label="Search cards in this transaction..."
+    prepend-inner-icon="mdi-magnify"
+    variant="outlined"
+    clearable
+  />
+  <v-expansion-panels
+    v-if="transfers && transfers.length > 0"
+    ref="panelsRef"
+    v-model="openPanels"
+    variant="default"
+    multiple
+  >
+    <v-expansion-panel
+      v-for="transfer in transfers"
+      :key="transfer.containerId"
+      :value="transfer.containerId"
+    >
       <v-expansion-panel-title>
         <div class="parent-panel-title">
           <v-card-subtitle class="panel-title">{{ transfer.containerName }}</v-card-subtitle>
@@ -74,7 +119,11 @@ const handleCheck = async () => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="card in transfer.cards" :key="card.scryfallId">
+            <tr
+              v-for="card in transfer.cards"
+              :key="card.scryfallId"
+              :class="{ 'match-row': isMatch(card.name) }"
+            >
               <td class="name-col" data-label="Name">
                 <router-link
                   :to="{
@@ -128,6 +177,11 @@ const handleCheck = async () => {
 </template>
 
 <style lang="css" scoped>
+.match-row {
+  background-color: rgba(var(--v-theme-primary), 0.12);
+  scroll-margin-top: 80px;
+}
+
 .transaction-header {
   padding: 0 8px 16px;
   display: flex;
