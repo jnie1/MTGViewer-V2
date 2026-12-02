@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, onUnmounted, onWatcherCleanup, ref, useTemplateRef, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import fetchApi from '@/fetch/api';
 import type { ICardTransaction, IContainerTransfers } from './types';
 import { isAdmin } from '@/fetch/auth';
@@ -8,47 +9,104 @@ interface ITransactionProps {
   log: ICardTransaction;
   transfers: IContainerTransfers[];
 }
+const STORAGE_KEY = 'transactionSearch';
+function loadSavedSearch(): string {
+  try {
+    return sessionStorage.getItem(STORAGE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
 
+function saveSearch(term: string) {
+  try {
+    if (term) sessionStorage.setItem(STORAGE_KEY, term);
+    else sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // storage unavailable, the URL still carries the term
+  }
+}
+const normalize = (value: string | null | undefined) => (value ?? '').trim().toLowerCase();
+const route = useRoute();
+const router = useRouter();
 const { log, transfers } = defineProps<ITransactionProps>();
-
-const search = ref<string | null>('');
+const routeSearch = computed(() =>
+  typeof route.query.search === 'string' ? route.query.search : '',
+);
+const search = ref<string | null>(routeSearch.value || loadSavedSearch());
 const openPanels = ref<IContainerTransfers['containerId'][]>([]);
 const panelsRef = useTemplateRef<{ $el: HTMLElement }>('panelsRef');
 let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+const pageName = route.name;
 
 const loading = ref(false);
 const disabled = ref(true);
 const description = ref(log.description);
 
-const searchTerm = computed(() => (search.value ?? '').trim().toLowerCase());
-
 const transactionAt = new Date(log.time);
 const containersById = new Map(transfers.map((ct) => [ct.containerId, ct.containerName]));
 
 function isMatch(name: string) {
-  return !!searchTerm.value && name.toLowerCase().includes(searchTerm.value);
+  const term = normalize(search.value);
+  return !!term && name.toLowerCase().includes(term);
 }
 
 watch(description, () => {
   disabled.value = false;
 });
 
-watch(searchTerm, (term) => {
-  openPanels.value = term
-    ? transfers
-        .filter((transfer) => transfer.cards.some((card) => isMatch(card.name)))
-        .map((transfer) => transfer.containerId)
-    : [];
+function syncUrl() {
+  if (route.name !== pageName) return; // already navigated away, don't touch another page's URL
+  const term = (search.value ?? '').trim() || undefined;
+  if ((term ?? '') !== routeSearch.value) {
+    router.replace({ query: { ...route.query, search: term } });
+  }
+}
 
-  clearTimeout(scrollTimer);
-  if (!term) return;
+async function openCard(
+  event: MouseEvent,
+  card: { name: string; scryfallId: string },
+  navigate: () => Promise<unknown>,
+) {
+  // let the browser handle ctrl/cmd/shift/middle clicks (new tab or window)
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
 
-  scrollTimer = setTimeout(() => {
-    panelsRef.value?.$el
-      .querySelector<HTMLElement>('.match-row')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, 400);
-});
+  search.value = card.name;
+  // store the term on this history entry first, so Back restores it
+  await router.replace({ query: { ...route.query, search: card.name } });
+  await navigate();
+}
+
+watch(
+  search,
+  (value, previous) => {
+    saveSearch((value ?? '').trim());
+    const timer = setTimeout(syncUrl, 150);
+    onWatcherCleanup(() => clearTimeout(timer));
+
+    const term = normalize(value);
+    if (previous !== undefined && term === normalize(previous)) return;
+
+    openPanels.value = term
+      ? transfers
+          .filter((transfer) => transfer.cards.some((card) => isMatch(card.name)))
+          .map((transfer) => transfer.containerId)
+      : [];
+
+    clearTimeout(scrollTimer);
+    if (!term) return;
+
+    scrollTimer = setTimeout(() => {
+      panelsRef.value?.$el
+        .querySelector<HTMLElement>('.match-row')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 400);
+  },
+  { immediate: true },
+);
 onUnmounted(() => clearTimeout(scrollTimer));
 const handleCheck = async () => {
   disabled.value = true;
@@ -126,12 +184,11 @@ const handleCheck = async () => {
             >
               <td class="name-col" data-label="Name">
                 <router-link
-                  :to="{
-                    name: 'card',
-                    params: { scryfallId: card.scryfallId },
-                  }"
+                  v-slot="{ href, navigate }"
+                  :to="{ name: 'card', params: { scryfallId: card.scryfallId } }"
+                  custom
                 >
-                  {{ card.name }}
+                  <a :href @click="openCard($event, card, navigate)">{{ card.name }}</a>
                 </router-link>
               </td>
               <td data-label="Card">
