@@ -1,136 +1,99 @@
 <script setup lang="ts">
-import { computed, onUnmounted, onWatcherCleanup, ref, useTemplateRef, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import fetchApi from '@/fetch/api';
-import type { ICardTransaction, IContainerTransfers } from './types';
+import { onWatcherCleanup, ref, useTemplateRef, watch } from 'vue';
+import { isAbortError, timeout } from '@/fetch/abort';
 import { isAdmin } from '@/fetch/auth';
+import type { ICard } from '@/cards/types';
+import type { ICardTransaction, IContainerTransfers } from './types';
+import { updateDescription, loadSavedSearch } from './fetches';
 
 interface ITransactionProps {
   log: ICardTransaction;
   transfers: IContainerTransfers[];
+  search: string;
 }
-const STORAGE_KEY = 'transactionSearch';
-function loadSavedSearch(): string {
-  try {
-    return sessionStorage.getItem(STORAGE_KEY) ?? '';
-  } catch {
-    return '';
-  }
+interface ITransactionEmits {
+  search: [search: string];
+  select: [card: Pick<ICard, 'scryfallId' | 'name'>];
 }
 
-function saveSearch(term: string) {
-  try {
-    if (term) sessionStorage.setItem(STORAGE_KEY, term);
-    else sessionStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // storage unavailable, the URL still carries the term
-  }
-}
-const normalize = (value: string | null | undefined) => (value ?? '').trim().toLowerCase();
-const route = useRoute();
-const router = useRouter();
-const { log, transfers } = defineProps<ITransactionProps>();
-const routeSearch = computed(() =>
-  typeof route.query.search === 'string' ? route.query.search : '',
-);
-const search = ref<string | null>(routeSearch.value || loadSavedSearch());
+const { log, transfers, search: routeSearch } = defineProps<ITransactionProps>();
+const emits = defineEmits<ITransactionEmits>();
+const panels = useTemplateRef('panels');
+const isLoading = ref(false);
+const isDirty = ref(false);
+const description = ref(log.description ?? '');
+const search = ref<string | null>(loadSavedSearch() || routeSearch);
 const openPanels = ref<IContainerTransfers['containerId'][]>([]);
-const panelsRef = useTemplateRef<{ $el: HTMLElement }>('panelsRef');
-let scrollTimer: ReturnType<typeof setTimeout> | undefined;
-const pageName = route.name;
-
-const loading = ref(false);
-const disabled = ref(true);
-const description = ref(log.description);
-
-const transactionAt = new Date(log.time);
 const containersById = new Map(transfers.map((ct) => [ct.containerId, ct.containerName]));
+const normalize = (value: string | null) => (value ?? '').trim().toLowerCase();
 
-function isMatch(name: string) {
+const isMatch = (name: string) => {
   const term = normalize(search.value);
   return !!term && name.toLowerCase().includes(term);
-}
+};
 
-watch(description, () => {
-  disabled.value = false;
-});
-
-function syncUrl() {
-  if (route.name !== pageName) return; // already navigated away, don't touch another page's URL
-  const term = (search.value ?? '').trim() || undefined;
-  if ((term ?? '') !== routeSearch.value) {
-    router.replace({ query: { ...route.query, search: term } });
+const handleSave = async () => {
+  isDirty.value = false;
+  isLoading.value = true;
+  try {
+    await updateDescription(log.groupId, description.value);
+  } finally {
+    isLoading.value = false;
   }
-}
+};
 
-async function openCard(
-  event: MouseEvent,
-  card: { name: string; scryfallId: string },
-  navigate: () => Promise<unknown>,
-) {
-  // let the browser handle ctrl/cmd/shift/middle clicks (new tab or window)
+const handleSelect = (event: MouseEvent, card: Pick<ICard, 'scryfallId' | 'name'>) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
     return;
   }
   event.preventDefault();
+  emits('select', card);
+};
 
-  search.value = card.name;
-  // store the term on this history entry first, so Back restores it
-  await router.replace({ query: { ...route.query, search: card.name } });
-  await navigate();
-}
+watch(description, () => {
+  isDirty.value = true;
+});
 
 watch(
   search,
-  (value, previous) => {
-    saveSearch((value ?? '').trim());
-    const timer = setTimeout(syncUrl, 150);
-    onWatcherCleanup(() => clearTimeout(timer));
+  async (value, prev) => {
+    const abortController = new AbortController();
+    onWatcherCleanup(() => abortController.abort());
 
     const term = normalize(value);
-    if (previous !== undefined && term === normalize(previous)) return;
-
     openPanels.value = term
       ? transfers
           .filter((transfer) => transfer.cards.some((card) => isMatch(card.name)))
           .map((transfer) => transfer.containerId)
       : [];
 
-    clearTimeout(scrollTimer);
-    if (!term) return;
+    try {
+      if (prev !== undefined) {
+        await timeout(150, abortController.signal);
+        emits('search', (value ?? '').trim());
+      }
+      if (!term) return;
 
-    scrollTimer = setTimeout(() => {
-      panelsRef.value?.$el
-        .querySelector<HTMLElement>('.match-row')
+      await timeout(250, abortController.signal);
+      panels.value?.$el
+        .querySelector('.match-row')
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 400);
+    } catch (e) {
+      if (!isAbortError(e)) throw e;
+    }
   },
   { immediate: true },
 );
-onUnmounted(() => clearTimeout(scrollTimer));
-const handleCheck = async () => {
-  disabled.value = true;
-  loading.value = true;
-  try {
-    await fetchApi(`/logs/${log.groupId}/description`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ description: description.value }),
-    });
-  } finally {
-    loading.value = false;
-  }
-};
 </script>
 
 <template>
   <div class="transaction-header">
-    <h2 class="text-h5">{{ transactionAt.toLocaleString() }}</h2>
+    <h2 class="text-h5">{{ new Date(log.time).toLocaleString() }}</h2>
     <h3>Amount: {{ log.total }}</h3>
   </div>
   <v-textarea
     v-model="description"
-    :loading
+    :loading="isLoading"
     :readonly="!isAdmin"
     label="Description"
     variant="outlined"
@@ -138,7 +101,7 @@ const handleCheck = async () => {
     rows="1"
   >
     <template v-if="isAdmin" #append-inner>
-      <v-btn icon="$complete" variant="plain" :disabled @click="handleCheck" />
+      <v-btn icon="$complete" variant="plain" :disabled="!isDirty" @click="handleSave" />
     </template>
   </v-textarea>
   <v-text-field
@@ -150,9 +113,8 @@ const handleCheck = async () => {
   />
   <v-expansion-panels
     v-if="transfers && transfers.length > 0"
-    ref="panelsRef"
+    ref="panels"
     v-model="openPanels"
-    variant="default"
     multiple
   >
     <v-expansion-panel
@@ -184,11 +146,11 @@ const handleCheck = async () => {
             >
               <td class="name-col" data-label="Name">
                 <router-link
-                  v-slot="{ href, navigate }"
+                  v-slot="{ href }"
                   :to="{ name: 'card', params: { scryfallId: card.scryfallId } }"
                   custom
                 >
-                  <a :href @click="openCard($event, card, navigate)">{{ card.name }}</a>
+                  <a :href @click="handleSelect($event, card)">{{ card.name }}</a>
                 </router-link>
               </td>
               <td data-label="Card">
@@ -263,11 +225,6 @@ const handleCheck = async () => {
   justify-content: left;
   align-items: left;
   width: 100%;
-}
-
-.log-table :deep(td[data-label='Card']) {
-  flex-direction: column;
-  align-items: flex-start;
 }
 
 .card-img {
