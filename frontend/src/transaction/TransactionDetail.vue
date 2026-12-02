@@ -2,9 +2,8 @@
 import { onWatcherCleanup, ref, useTemplateRef, watch } from 'vue';
 import { isAbortError, timeout } from '@/fetch/abort';
 import { isAdmin } from '@/fetch/auth';
-import type { ICard } from '@/cards/types';
 import type { ICardTransaction, IContainerTransfers } from './types';
-import { updateDescription, loadSavedSearch, saveSearchTerm } from './fetches';
+import { updateDescription } from './fetches';
 
 interface ITransactionProps {
   log: ICardTransaction;
@@ -13,7 +12,6 @@ interface ITransactionProps {
 }
 interface ITransactionEmits {
   search: [search: string];
-  select: [card: Pick<ICard, 'scryfallId' | 'name'>];
 }
 
 const { log, transfers, search: routeSearch } = defineProps<ITransactionProps>();
@@ -22,7 +20,7 @@ const panels = useTemplateRef('panels');
 const isLoading = ref(false);
 const isDirty = ref(false);
 const description = ref(log.description ?? '');
-const search = ref<string | null>(loadSavedSearch() || routeSearch);
+const search = ref<string | null>(routeSearch);
 const openPanels = ref<IContainerTransfers['containerId'][]>([]);
 const containersById = new Map(transfers.map((ct) => [ct.containerId, ct.containerName]));
 const normalize = (value: string | null) => (value ?? '').trim().toLowerCase();
@@ -138,8 +136,11 @@ watch(
             >
               <td class="name-col" data-label="Name">
                 <router-link
-                  :to="{ name: 'card', params: { scryfallId: card.scryfallId } }"
-                  @click="saveSearchTerm(card.name)"
+                  :to="{
+                    name: 'card',
+                    params: { scryfallId: card.scryfallId },
+                    query: { search: card.name },
+                  }"
                 >
                   {{ card.name }}
                 </router-link>
@@ -172,7 +173,6 @@ watch(
                     params: { containerId: transfer.containerId },
                     query: { search: card.name },
                   }"
-                  @click="saveSearchTerm(card.name)"
                 >
                   <i>Added</i>
                 </router-link>

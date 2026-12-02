@@ -12,7 +12,6 @@ import { useDisplay } from 'vuetify';
 import { isAbortError, timeout } from '@/fetch/abort';
 import type { ICard } from '@/cards/types';
 import CardListing from '@/cards/CardListing.vue';
-import { loadSavedSearch } from '@/transaction/fetches';
 
 interface IContainerItemProps {
   cards: ICard[];
@@ -37,7 +36,7 @@ onUnmounted(() => orientationQuery.removeEventListener('change', handleOrientati
 
 const isVertical = computed(() => xs.value && isPortrait.value);
 
-const search = ref(loadSavedSearch() || props.search);
+const search = ref(props.search);
 const matchId = ref('');
 const errorMessage = ref<string>();
 
@@ -78,7 +77,9 @@ function handleWheel(e: WheelEvent) {
   if (isVertical.value) return;
   if (e.deltaY === 0) return;
 
-  const container = slideGroupRef.value?.$el.querySelector<HTMLElement>('.v-slide-group__container');
+  const container = slideGroupRef.value?.$el.querySelector<HTMLElement>(
+    '.v-slide-group__container',
+  );
   if (!container) return;
 
   e.preventDefault();

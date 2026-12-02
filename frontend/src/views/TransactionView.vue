@@ -4,7 +4,6 @@ import { loadRouteData, routeData, toQueryString } from '@/fetch/routeData';
 import type { ICard } from '@/cards/types';
 import type { ICardTransaction, IContainerTransfers } from '@/transaction/types';
 import TransactionDetail from '@/transaction/TransactionDetail.vue';
-import { saveSearchTerm } from '@/transaction/fetches';
 
 defineOptions({
   async beforeRouteEnter({ params: { groupId }, meta }) {
@@ -32,7 +31,6 @@ const handleSearch = (search: string) =>
 
 const handleSelect = async ({ scryfallId, name }: Pick<ICard, 'scryfallId' | 'name'>) => {
   await handleSearch(name);
-  saveSearchTerm(name);
   router.push({ name: 'card', params: { scryfallId } });
 };
 </script>
