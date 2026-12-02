@@ -4,7 +4,7 @@ import { isAbortError, timeout } from '@/fetch/abort';
 import { isAdmin } from '@/fetch/auth';
 import type { ICard } from '@/cards/types';
 import type { ICardTransaction, IContainerTransfers } from './types';
-import { updateDescription, loadSavedSearch } from './fetches';
+import { updateDescription, loadSavedSearch, saveSearchTerm } from './fetches';
 
 interface ITransactionProps {
   log: ICardTransaction;
@@ -169,6 +169,7 @@ watch(
                     params: { containerId: transfer.containerId },
                     query: { search: card.name },
                   }"
+                  @click="saveSearchTerm(card.name)"
                 >
                   <i>Added</i>
                 </router-link>

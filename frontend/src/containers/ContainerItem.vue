@@ -12,6 +12,7 @@ import { useDisplay } from 'vuetify';
 import { isAbortError, timeout } from '@/fetch/abort';
 import type { ICard } from '@/cards/types';
 import CardListing from '@/cards/CardListing.vue';
+import { loadSavedSearch } from '@/transaction/fetches';
 
 interface IContainerItemProps {
   cards: ICard[];
@@ -36,7 +37,7 @@ onUnmounted(() => orientationQuery.removeEventListener('change', handleOrientati
 
 const isVertical = computed(() => xs.value && isPortrait.value);
 
-const search = ref(props.search);
+const search = ref(loadSavedSearch() || props.search);
 const matchId = ref('');
 const errorMessage = ref<string>();
 
