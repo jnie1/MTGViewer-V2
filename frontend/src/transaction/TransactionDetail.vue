@@ -42,14 +42,6 @@ const handleSave = async () => {
   }
 };
 
-const handleSelect = (event: MouseEvent, card: Pick<ICard, 'scryfallId' | 'name'>) => {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-    return;
-  }
-  event.preventDefault();
-  emits('select', card);
-};
-
 watch(description, () => {
   isDirty.value = true;
 });
@@ -145,12 +137,8 @@ watch(
               :class="{ 'match-row': isMatch(card.name) }"
             >
               <td class="name-col" data-label="Name">
-                <router-link
-                  v-slot="{ href }"
-                  :to="{ name: 'card', params: { scryfallId: card.scryfallId } }"
-                  custom
-                >
-                  <a :href @click="handleSelect($event, card)">{{ card.name }}</a>
+                <router-link :to="{ name: 'card', params: { scryfallId: card.scryfallId } }">
+                  <a>{{ card.name }}</a>
                 </router-link>
               </td>
               <td data-label="Card">
