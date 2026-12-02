@@ -8,6 +8,7 @@ import type { ICardTransaction } from '@/transaction/types';
 import CardImage from '@/cards/CardImage.vue';
 import ManaIcons from '@/cards/ManaIcons.vue';
 import PrintCartItem from '@/cart/PrintCartItem.vue';
+import { saveSearchTerm } from '@/transaction/fetches';
 
 defineOptions({
   async beforeRouteEnter({ params: { scryfallId }, meta }) {
@@ -89,8 +90,9 @@ const history = routeData<ICardTransaction[]>(meta, `/logs/history/${scryfallId}
           <tr v-for="log in history" :key="log.groupId">
             <td class="time-col">
               <router-link
-                :to="{ name: 'transaction', params: { groupId: log.groupId } }"
+                :to="{ name: 'transaction', params: { groupId: log.groupId, search: card.name } }"
                 class="clickable"
+                @click="saveSearchTerm(card.name)"
               >
                 {{ new Date(log.time).toLocaleString() }}
               </router-link>
