@@ -138,7 +138,7 @@ watch(
             >
               <td class="name-col" data-label="Name">
                 <router-link
-                :to="{ name: 'card', params: { scryfallId: card.scryfallId } }"
+                  :to="{ name: 'card', params: { scryfallId: card.scryfallId } }"
                   @click="saveSearchTerm(card.name)"
                 >
                   <a>{{ card.name }}</a>
