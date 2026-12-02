@@ -137,7 +137,10 @@ watch(
               :class="{ 'match-row': isMatch(card.name) }"
             >
               <td class="name-col" data-label="Name">
-                <router-link :to="{ name: 'card', params: { scryfallId: card.scryfallId } }">
+                <router-link
+                :to="{ name: 'card', params: { scryfallId: card.scryfallId } }"
+                  @click="saveSearchTerm(card.name)"
+                >
                   <a>{{ card.name }}</a>
                 </router-link>
               </td>
