@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jnie1/MTGViewer-V2/database"
 )
 
@@ -23,10 +24,10 @@ func InsertCards(ctx context.Context, scryfallOracles []ScryfallOracleObj) error
 
 	_, err := db.ExecContext(ctx, `
 		MERGE INTO cards AS c
-		USING (VALUES `+strings.Join(vals, ",")+`) AS ds (scryfall_id, oracle_id)
-		ON c.scryfall_id = ds.scryfall_id
+		USING (VALUES `+strings.Join(vals, ",")+`) AS os (scryfall_id, oracle_id)
+		ON c.scryfall_id = os.scryfall_id
 		WHEN NOT MATCHED THEN
-			INSERT (scryfall_id, oracle_id) VALUES (ds.scryfall_id, ds.oracle_id);`, args...)
+			INSERT (scryfall_id, oracle_id) VALUES (os.scryfall_id, os.oracle_id);`, args...)
 
 	return err
 }
@@ -38,4 +39,33 @@ func CleanupCards(ctx context.Context) error {
 		WHERE NOT EXISTS (SELECT 1 FROM card_deposits cd WHERE cd.scryfall_id = c.scryfall_id)
 			AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.scryfall_id = c.scryfall_id)`)
 	return err
+}
+
+func GetLogScryfallIds(ctx context.Context) (uuid.UUIDs, error) {
+	db := database.Instance()
+
+	row, err := db.QueryContext(ctx, `
+		SELECT DISTINCT scryfall_id
+		FROM transactions;`)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer row.Close()
+	ids := uuid.UUIDs{}
+
+	for row.Next() {
+		id := uuid.Nil
+		if err := row.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+
+	if err := row.Err(); err != nil {
+		return nil, err
+	}
+
+	return ids, nil
 }
