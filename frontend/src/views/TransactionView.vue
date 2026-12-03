@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router';
 import { loadRouteData, routeData, toQueryString } from '@/fetch/routeData';
-import type { ICard } from '@/cards/types';
 import type { ICardTransaction, IContainerTransfers } from '@/transaction/types';
 import TransactionDetail from '@/transaction/TransactionDetail.vue';
 
