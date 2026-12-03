@@ -58,6 +58,7 @@ watch(description, () => {
 watch(
   search,
   async (search, prev) => {
+    console.log('search', search, prev);
     if (!search && search === props.search) return;
 
     const abortController = new AbortController();
@@ -70,6 +71,7 @@ watch(
         emits('search', search);
       }
       if (search) {
+        await timeout(0, abortController.signal); // hack to force for render wait
         await goTo('.match-row', { easing: 'easeInQuad', offset: -(height.value / 2) });
       }
     } catch (e) {
