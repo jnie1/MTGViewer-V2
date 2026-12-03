@@ -35,7 +35,7 @@ const containersById = computed(
   () => new Map(props.transfers.map((ct) => [ct.containerId, ct.containerName])),
 );
 
-const openPanels = computed(() =>
+const openPanels = ref(() =>
   search.value
     ? props.transfers.filter((t) => t.cards.some(isMatch)).map((t) => t.containerId)
     : [],
@@ -58,7 +58,6 @@ watch(description, () => {
 watch(
   search,
   async (search, prev) => {
-    console.log('search', search, prev);
     if (!search && search === props.search) return;
 
     const abortController = new AbortController();
