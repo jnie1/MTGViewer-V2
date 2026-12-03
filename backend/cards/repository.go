@@ -9,16 +9,16 @@ import (
 	"github.com/jnie1/MTGViewer-V2/database"
 )
 
-func InsertCards(ctx context.Context, scryfallOracles []ScryfallOracleObj) error {
+func InsertCards(ctx context.Context, objs []ScryfallOracleObj) error {
 	db := database.Instance()
 
 	var vals []string
 	var args []any
 	i := 0
 
-	for _, id := range scryfallOracles {
+	for _, obj := range objs {
 		vals = append(vals, fmt.Sprintf("($%d::uuid, $%d::uuid)", i+1, i+2))
-		args = append(args, id.ScryfallId, id.OracleId)
+		args = append(args, obj.ScryfallId, obj.OracleId)
 		i += 2
 	}
 
