@@ -28,21 +28,10 @@ const handleSearch = (search: string) =>
     params: { groupId },
     query: search ? { search } : undefined,
   });
-
-const handleSelect = async ({ scryfallId, name }: Pick<ICard, 'scryfallId' | 'name'>) => {
-  await handleSearch(name);
-  router.push({ name: 'card', params: { scryfallId } });
-};
 </script>
 
 <template>
   <main>
-    <transaction-detail
-      :log
-      :transfers
-      :search="toQueryString(search)"
-      @search="handleSearch"
-      @select="handleSelect"
-    />
+    <transaction-detail :log :transfers :search="toQueryString(search)" @search="handleSearch" />
   </main>
 </template>
