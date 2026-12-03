@@ -36,7 +36,6 @@ const containersById = computed(
 );
 
 const openPanels = ref<IContainerTransfers['containerId'][]>([]);
-);
 
 const handleSave = async () => {
   isDirty.value = false;
