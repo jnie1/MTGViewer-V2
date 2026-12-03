@@ -110,6 +110,12 @@ func importCards(c *gin.Context) {
 		return
 	}
 
+	scryfalls := containers.ToScryfallAdditions(changes)
+	if err := cards.InsertCards(ctx, scryfalls); err != nil {
+		c.AbortWithError(http.StatusInternalServerError, err)
+		return
+	}
+
 	if err := containers.UpdateDeposits(ctx, changes); err != nil {
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
@@ -227,6 +233,11 @@ func withdrawCards(c *gin.Context) {
 
 	result, err := transactions.LogCollectionChanges(ctx, changes)
 	if err != nil {
+		c.AbortWithError(http.StatusInternalServerError, err)
+		return
+	}
+
+	if err := cards.CleanupCards(ctx); err != nil {
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}

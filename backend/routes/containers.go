@@ -200,6 +200,12 @@ func applyPrune(c *gin.Context) {
 	}
 
 	changes := containers.TranslatePrune(excess, prices, query.MaxCopies, query.MinPrice)
+	scryfalls := containers.ToScryfallAdditions(changes)
+
+	if err := cards.InsertCards(ctx, scryfalls); err != nil {
+		c.AbortWithError(http.StatusInternalServerError, err)
+		return
+	}
 
 	if err := containers.UpdateDeposits(ctx, changes); err != nil {
 		c.AbortWithError(http.StatusInternalServerError, err)

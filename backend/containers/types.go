@@ -260,6 +260,21 @@ func FilterCards(fullCards []cards.Card, deposits []CardDeposit) []cards.Card {
 	return matches
 }
 
+func ToScryfallAdditions(changes []ContainerChanges) []cards.ScryfallOracleObj {
+	var adds []cards.ScryfallOracleObj
+	for _, change := range changes {
+		for _, req := range change.Requests {
+			if req.Delta > 0 {
+				adds = append(adds, cards.ScryfallOracleObj{
+					ScryfallId: req.ScryfallId,
+					OracleId:   req.OracleId,
+				})
+			}
+		}
+	}
+	return adds
+}
+
 func ToContainerIds[C Containerable](containers []C) []int {
 	uniqIds := make(map[int]struct{})
 	var v struct{}
