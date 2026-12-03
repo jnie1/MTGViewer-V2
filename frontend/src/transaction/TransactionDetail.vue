@@ -67,10 +67,10 @@ watch(
         emits('search', search);
       }
       if (search) {
-        await timeout(0, abortController.signal); // hack to force for render wait
         openPanels.value = props.transfers
           .filter((t) => t.cards.some(isMatch))
           .map((t) => t.containerId);
+        await timeout(0, abortController.signal); // hack to force for render wait
         await goTo('.match-row', { easing: 'easeInQuad', offset: -(height.value / 2) });
       }
     } catch (e) {
