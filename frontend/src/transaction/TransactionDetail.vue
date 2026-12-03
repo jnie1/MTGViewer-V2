@@ -35,7 +35,7 @@ const containersById = computed(
   () => new Map(props.transfers.map((ct) => [ct.containerId, ct.containerName])),
 );
 
-const openPanels = ref(() =>
+const openPanels = ref(
   search.value
     ? props.transfers.filter((t) => t.cards.some(isMatch)).map((t) => t.containerId)
     : [],
@@ -71,6 +71,9 @@ watch(
       }
       if (search) {
         await timeout(0, abortController.signal); // hack to force for render wait
+        openPanels.value = props.transfers
+          .filter((t) => t.cards.some(isMatch))
+          .map((t) => t.containerId);
         await goTo('.match-row', { easing: 'easeInQuad', offset: -(height.value / 2) });
       }
     } catch (e) {
