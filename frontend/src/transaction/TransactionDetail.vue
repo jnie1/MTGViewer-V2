@@ -1,50 +1,95 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
-import fetchApi from '@/fetch/api';
-import type { ICardTransaction, IContainerTransfers } from './types';
+import { computed, onWatcherCleanup, ref, watch } from 'vue';
+import { useDisplay, useGoTo } from 'vuetify';
+import { isAbortError, timeout } from '@/fetch/abort';
 import { isAdmin } from '@/fetch/auth';
+import type { ICardTransaction, ICardTransfer, IContainerTransfers } from './types';
+import { updateDescription } from './fetches';
 
 interface ITransactionProps {
   log: ICardTransaction;
   transfers: IContainerTransfers[];
+  search: string;
+}
+interface ITransactionEmits {
+  search: [search: string];
 }
 
-const { log, transfers } = defineProps<ITransactionProps>();
+const props = defineProps<ITransactionProps>();
+const emits = defineEmits<ITransactionEmits>();
 
-const loading = ref(false);
-const disabled = ref(true);
-const description = ref(log.description);
+const goTo = useGoTo();
+const { height } = useDisplay();
 
-const transactionAt = new Date(log.time);
-const containersById = new Map(transfers.map((ct) => [ct.containerId, ct.containerName]));
+const isLoading = ref(false);
+const isDirty = ref(false);
+const description = ref(props.log.description ?? '');
+const search = ref(props.search);
 
-watch(description, () => {
-  disabled.value = false;
-});
+const isMatch = (card: ICardTransfer) => {
+  const term = search.value.trim().toLowerCase();
+  return Boolean(term) && card.name.toLowerCase().includes(term);
+};
 
-const handleCheck = async () => {
-  disabled.value = true;
-  loading.value = true;
+const containersById = computed(
+  () => new Map(props.transfers.map((ct) => [ct.containerId, ct.containerName])),
+);
+
+const openPanels = computed(() =>
+  search.value
+    ? props.transfers.filter((t) => t.cards.some(isMatch)).map((t) => t.containerId)
+    : [],
+);
+
+const handleSave = async () => {
+  isDirty.value = false;
+  isLoading.value = true;
   try {
-    await fetchApi(`/logs/${log.groupId}/description`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ description: description.value }),
-    });
+    await updateDescription(props.log.groupId, description.value);
   } finally {
-    loading.value = false;
+    isLoading.value = false;
   }
 };
+
+watch(description, () => {
+  isDirty.value = true;
+});
+
+watch(
+  search,
+  async (search, prev) => {
+    console.log('search', search, prev);
+    if (!search && search === props.search) return;
+
+    const abortController = new AbortController();
+    onWatcherCleanup(() => abortController.abort());
+    try {
+      if (prev !== undefined) {
+        await timeout(250, abortController.signal);
+      }
+      if (search !== props.search) {
+        emits('search', search);
+      }
+      if (search) {
+        await timeout(0, abortController.signal); // hack to force for render wait
+        await goTo('.match-row', { easing: 'easeInQuad', offset: -(height.value / 2) });
+      }
+    } catch (e) {
+      if (!isAbortError(e)) throw e;
+    }
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
   <div class="transaction-header">
-    <h2 class="text-h5">{{ transactionAt.toLocaleString() }}</h2>
+    <h2 class="text-h5">{{ new Date(log.time).toLocaleString() }}</h2>
     <h3>Amount: {{ log.total }}</h3>
   </div>
   <v-textarea
     v-model="description"
-    :loading
+    :loading="isLoading"
     :readonly="!isAdmin"
     label="Description"
     variant="outlined"
@@ -52,11 +97,22 @@ const handleCheck = async () => {
     rows="1"
   >
     <template v-if="isAdmin" #append-inner>
-      <v-btn icon="$complete" variant="plain" :disabled @click="handleCheck" />
+      <v-btn icon="$complete" variant="plain" :disabled="!isDirty" @click="handleSave" />
     </template>
   </v-textarea>
-  <v-expansion-panels v-if="transfers && transfers.length > 0" variant="default" multiple>
-    <v-expansion-panel v-for="transfer in transfers" :key="transfer.containerId">
+  <v-text-field
+    v-model="search"
+    label="Search cards in this transaction..."
+    prepend-inner-icon="mdi-magnify"
+    variant="outlined"
+    clearable
+  />
+  <v-expansion-panels v-if="transfers && transfers.length > 0" v-model="openPanels" multiple>
+    <v-expansion-panel
+      v-for="transfer in transfers"
+      :key="transfer.containerId"
+      :value="transfer.containerId"
+    >
       <v-expansion-panel-title>
         <div class="parent-panel-title">
           <v-card-subtitle class="panel-title">{{ transfer.containerName }}</v-card-subtitle>
@@ -74,12 +130,17 @@ const handleCheck = async () => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="card in transfer.cards" :key="card.scryfallId">
+            <tr
+              v-for="card in transfer.cards"
+              :key="card.scryfallId"
+              :class="{ 'match-row': isMatch(card) }"
+            >
               <td class="name-col" data-label="Name">
                 <router-link
                   :to="{
                     name: 'card',
                     params: { scryfallId: card.scryfallId },
+                    query: { search: card.name },
                   }"
                 >
                   {{ card.name }}
@@ -128,6 +189,11 @@ const handleCheck = async () => {
 </template>
 
 <style lang="css" scoped>
+.match-row {
+  background-color: rgba(var(--v-theme-primary), 0.12);
+  scroll-margin-top: 80px;
+}
+
 .transaction-header {
   padding: 0 8px 16px;
   display: flex;
@@ -152,11 +218,6 @@ const handleCheck = async () => {
   justify-content: left;
   align-items: left;
   width: 100%;
-}
-
-.log-table :deep(td[data-label='Card']) {
-  flex-direction: column;
-  align-items: flex-start;
 }
 
 .card-img {

@@ -77,7 +77,9 @@ function handleWheel(e: WheelEvent) {
   if (isVertical.value) return;
   if (e.deltaY === 0) return;
 
-  const container = slideGroupRef.value?.$el.querySelector<HTMLElement>('.v-slide-group__container');
+  const container = slideGroupRef.value?.$el.querySelector<HTMLElement>(
+    '.v-slide-group__container',
+  );
   if (!container) return;
 
   e.preventDefault();

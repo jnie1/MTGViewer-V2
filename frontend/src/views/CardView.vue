@@ -89,7 +89,11 @@ const history = routeData<ICardTransaction[]>(meta, `/logs/history/${scryfallId}
           <tr v-for="log in history" :key="log.groupId">
             <td class="time-col">
               <router-link
-                :to="{ name: 'transaction', params: { groupId: log.groupId } }"
+                :to="{
+                  name: 'transaction',
+                  params: { groupId: log.groupId },
+                  query: { search: card.name },
+                }"
                 class="clickable"
               >
                 {{ new Date(log.time).toLocaleString() }}
