@@ -35,10 +35,7 @@ const containersById = computed(
   () => new Map(props.transfers.map((ct) => [ct.containerId, ct.containerName])),
 );
 
-const openPanels = computed(() =>
-  search.value
-    ? props.transfers.filter((t) => t.cards.some(isMatch)).map((t) => t.containerId)
-    : [],
+const openPanels = ref<IContainerTransfers['containerId'][]>([]);
 );
 
 const handleSave = async () => {
@@ -58,7 +55,6 @@ watch(description, () => {
 watch(
   search,
   async (search, prev) => {
-    console.log('search', search, prev);
     if (!search && search === props.search) return;
 
     const abortController = new AbortController();
@@ -71,6 +67,9 @@ watch(
         emits('search', search);
       }
       if (search) {
+        openPanels.value = props.transfers
+          .filter((t) => t.cards.some(isMatch))
+          .map((t) => t.containerId);
         await timeout(0, abortController.signal); // hack to force for render wait
         await goTo('.match-row', { easing: 'easeInQuad', offset: -(height.value / 2) });
       }
