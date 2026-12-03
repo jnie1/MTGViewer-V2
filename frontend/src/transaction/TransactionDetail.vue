@@ -35,10 +35,7 @@ const containersById = computed(
   () => new Map(props.transfers.map((ct) => [ct.containerId, ct.containerName])),
 );
 
-const openPanels = ref(
-  search.value
-    ? props.transfers.filter((t) => t.cards.some(isMatch)).map((t) => t.containerId)
-    : [],
+const openPanels = ref<IContainerTransfers['containerId'][]>([]);
 );
 
 const handleSave = async () => {
