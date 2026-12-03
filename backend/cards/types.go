@@ -41,6 +41,10 @@ type CardAmountPreview struct {
 	Amount     int       `json:"amount"`
 }
 
+func (amt CardAmountPreview) Scryfall() uuid.UUID {
+	return amt.ScryfallId
+}
+
 type CardImagePreview struct {
 	ScryfallId uuid.UUID     `json:"scryfallId"`
 	Name       string        `json:"name"`
@@ -67,23 +71,6 @@ type SearchCardPage struct {
 	Cards   []Card `json:"cards"`
 	Page    int    `json:"page"`
 	HasMore bool   `json:"hasMore"`
-}
-
-func ToScryfallIds(amounts []CardAmountPreview) uuid.UUIDs {
-	uniqIds := make(map[uuid.UUID]struct{})
-	var v struct{}
-	for _, deposit := range amounts {
-		uniqIds[deposit.ScryfallId] = v
-	}
-
-	ids := make(uuid.UUIDs, len(uniqIds))
-	i := 0
-	for id := range uniqIds {
-		ids[i] = id
-		i += 1
-	}
-
-	return ids
 }
 
 func JoinCardAmounts(cards []Card, previews []CardAmountPreview) ([]CardAmount, error) {

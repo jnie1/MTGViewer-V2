@@ -7,6 +7,10 @@ import (
 	"github.com/jnie1/MTGViewer-V2/cards"
 )
 
+type Groupable interface {
+	Group() uuid.UUID
+}
+
 type LogRange struct {
 	Start time.Time
 	End   time.Time
@@ -33,6 +37,25 @@ type CardLogPreview struct {
 	Amount          int
 }
 
+func (log CardLogPreview) Group() uuid.UUID {
+	return log.GroupId
+}
+
+func (log CardLogPreview) Scryfall() uuid.UUID {
+	return log.ScryfallId
+}
+
+func (log CardLogPreview) Container() []int {
+	var containers []int
+	if log.FromContainerId != nil {
+		containers = append(containers, *log.FromContainerId)
+	}
+	if log.ToContainerId != nil {
+		containers = append(containers, *log.ToContainerId)
+	}
+	return containers
+}
+
 type CardTransfer struct {
 	cards.CardImagePreview
 	Delta           int  `json:"delta"`
@@ -46,50 +69,11 @@ type ContainerTransfers struct {
 	Cards         []CardTransfer `json:"cards"`
 }
 
-func ToScryfallIds(logs []CardLogPreview) uuid.UUIDs {
+func ToGroupIds[G Groupable](groups []G) uuid.UUIDs {
 	uniqIds := make(map[uuid.UUID]struct{})
 	var v struct{}
-	for _, log := range logs {
-		uniqIds[log.ScryfallId] = v
-	}
-
-	ids := make(uuid.UUIDs, len(uniqIds))
-	i := 0
-	for id := range uniqIds {
-		ids[i] = id
-		i += 1
-	}
-
-	return ids
-}
-
-func ToContainerIds(logs []CardLogPreview) []int {
-	uniqIds := make(map[int]struct{})
-	var v struct{}
-	for _, log := range logs {
-		if log.FromContainerId != nil {
-			uniqIds[*log.FromContainerId] = v
-		}
-		if log.ToContainerId != nil {
-			uniqIds[*log.ToContainerId] = v
-		}
-	}
-
-	ids := make([]int, len(uniqIds))
-	i := 0
-	for id := range uniqIds {
-		ids[i] = id
-		i += 1
-	}
-
-	return ids
-}
-
-func ToGroupIds(logs []CardLogPreview) uuid.UUIDs {
-	uniqIds := make(map[uuid.UUID]struct{})
-	var v struct{}
-	for _, log := range logs {
-		uniqIds[log.GroupId] = v
+	for _, grouper := range groups {
+		uniqIds[grouper.Group()] = v
 	}
 
 	ids := make([]uuid.UUID, len(uniqIds))

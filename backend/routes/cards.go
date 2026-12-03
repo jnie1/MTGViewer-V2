@@ -148,7 +148,7 @@ func pruneUpload(c *gin.Context) {
 		return
 	}
 
-	scryfallIds := containers.ToRequestScryfallIds(requests)
+	scryfallIds := cards.ToScryfallIds(requests)
 	matches, err := cards.FetchCollection(ctx, scryfallIds...)
 
 	if err != nil {
