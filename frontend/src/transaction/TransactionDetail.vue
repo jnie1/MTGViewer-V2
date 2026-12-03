@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onWatcherCleanup, ref, useTemplateRef, watch } from 'vue';
+import { computed, onWatcherCleanup, ref, watch } from 'vue';
+import { useDisplay, useGoTo } from 'vuetify';
 import { isAbortError, timeout } from '@/fetch/abort';
 import { isAdmin } from '@/fetch/auth';
-import type { ICardTransaction, IContainerTransfers } from './types';
+import type { ICardTransaction, ICardTransfer, IContainerTransfers } from './types';
 import { updateDescription } from './fetches';
 
 interface ITransactionProps {
@@ -14,27 +15,37 @@ interface ITransactionEmits {
   search: [search: string];
 }
 
-const { log, transfers, search: routeSearch } = defineProps<ITransactionProps>();
+const props = defineProps<ITransactionProps>();
 const emits = defineEmits<ITransactionEmits>();
-const panels = useTemplateRef('panels');
+
+const goTo = useGoTo();
+const { height } = useDisplay();
+
 const isLoading = ref(false);
 const isDirty = ref(false);
-const description = ref(log.description ?? '');
-const search = ref<string | null>(routeSearch);
-const openPanels = ref<IContainerTransfers['containerId'][]>([]);
-const containersById = new Map(transfers.map((ct) => [ct.containerId, ct.containerName]));
-const normalize = (value: string | null) => (value ?? '').trim().toLowerCase();
+const description = ref(props.log.description ?? '');
+const search = ref(props.search);
 
-const isMatch = (name: string) => {
-  const term = normalize(search.value);
-  return !!term && name.toLowerCase().includes(term);
+const isMatch = (card: ICardTransfer) => {
+  const term = search.value.trim().toLowerCase();
+  return Boolean(term) && card.name.toLowerCase().includes(term);
 };
+
+const containersById = computed(
+  () => new Map(props.transfers.map((ct) => [ct.containerId, ct.containerName])),
+);
+
+const openPanels = computed(() =>
+  search.value
+    ? props.transfers.filter((t) => t.cards.some(isMatch)).map((t) => t.containerId)
+    : [],
+);
 
 const handleSave = async () => {
   isDirty.value = false;
   isLoading.value = true;
   try {
-    await updateDescription(log.groupId, description.value);
+    await updateDescription(props.log.groupId, description.value);
   } finally {
     isLoading.value = false;
   }
@@ -46,28 +57,21 @@ watch(description, () => {
 
 watch(
   search,
-  async (value, prev) => {
+  async (search, prev) => {
+    if (!search && search === props.search) return;
+
     const abortController = new AbortController();
     onWatcherCleanup(() => abortController.abort());
-
-    const term = normalize(value);
-    openPanels.value = term
-      ? transfers
-          .filter((transfer) => transfer.cards.some((card) => isMatch(card.name)))
-          .map((transfer) => transfer.containerId)
-      : [];
-
     try {
       if (prev !== undefined) {
-        await timeout(150, abortController.signal);
-        emits('search', (value ?? '').trim());
+        await timeout(250, abortController.signal);
       }
-      if (!term) return;
-
-      await timeout(250, abortController.signal);
-      panels.value?.$el
-        .querySelector('.match-row')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (search !== props.search) {
+        emits('search', search);
+      }
+      if (search) {
+        await goTo('.match-row', { easing: 'easeInQuad', offset: -(height.value / 2) });
+      }
     } catch (e) {
       if (!isAbortError(e)) throw e;
     }
@@ -101,12 +105,7 @@ watch(
     variant="outlined"
     clearable
   />
-  <v-expansion-panels
-    v-if="transfers && transfers.length > 0"
-    ref="panels"
-    v-model="openPanels"
-    multiple
-  >
+  <v-expansion-panels v-if="transfers && transfers.length > 0" v-model="openPanels" multiple>
     <v-expansion-panel
       v-for="transfer in transfers"
       :key="transfer.containerId"
@@ -132,7 +131,7 @@ watch(
             <tr
               v-for="card in transfer.cards"
               :key="card.scryfallId"
-              :class="{ 'match-row': isMatch(card.name) }"
+              :class="{ 'match-row': isMatch(card) }"
             >
               <td class="name-col" data-label="Name">
                 <router-link
