@@ -126,8 +126,9 @@ func GetAmounts(ctx context.Context, containerId int) ([]cards.CardAmountPreview
 	db := database.Instance()
 
 	row, err := db.QueryContext(ctx, `
-		SELECT scryfall_id, oracle_id, amount
-		FROM card_deposits
+		SELECT cd.scryfall_id, c.oracle_id, cd.amount
+		FROM card_deposits cd
+		JOIN cards c ON c.scryfall_id = cd.scryfall_id
 		WHERE container_id = $1`, containerId)
 
 	if err != nil {
@@ -156,13 +157,16 @@ func FindExcessDeposits(ctx context.Context, count int) ([]CardDeposit, error) {
 	db := database.Instance()
 
 	row, err := db.QueryContext(ctx, `
-		SELECT cd.container_id, cd.scryfall_id, cd.oracle_id, cd.amount
+		SELECT cd.container_id, cd.scryfall_id, c.oracle_id, cd.amount
 		FROM card_deposits cd
-		WHERE cd.oracle_id IN (
-			SELECT DISTINCT cd2.oracle_id
-			FROM card_deposits cd2
-			GROUP BY cd2.oracle_id
-			HAVING SUM(cd2.amount) > $1);`, count)
+		JOIN cards c ON c.scryfall_id = cd.scryfall_id
+		WHERE c.oracle_id IN (
+			SELECT c2.oracle_id
+			FROM cards c2
+			JOIN card_deposits cd2 ON cd2.scryfall_id = c2.scryfall_id
+			GROUP BY c2.oracle_id
+			HAVING SUM(cd2.amount) > $1
+		);`, count)
 
 	if err != nil {
 		return nil, err
@@ -190,8 +194,9 @@ func SearchDeposits(ctx context.Context, scryfallIds uuid.UUIDs) ([]CardDeposit,
 	db := database.Instance()
 
 	row, err := db.QueryContext(ctx, `
-		SELECT cd.container_id, cd.scryfall_id, cd.oracle_id, cd.amount
+		SELECT cd.container_id, cd.scryfall_id, c.oracle_id, cd.amount
 		FROM card_deposits AS cd
+		JOIN cards c ON c.scryfall_id = cd.scryfall_id
 		WHERE cd.scryfall_id = ANY($1);`, pq.Array(scryfallIds))
 
 	if err != nil {
@@ -220,9 +225,10 @@ func SearchDepositsByOracleId(ctx context.Context, oracleIds uuid.UUIDs) ([]Card
 	db := database.Instance()
 
 	row, err := db.QueryContext(ctx, `
-		SELECT cd.container_id, cd.scryfall_id, cd.oracle_id, cd.amount
+		SELECT cd.container_id, cd.scryfall_id, c.oracle_id, cd.amount
 		FROM card_deposits AS cd
-		WHERE cd.oracle_id = ANY($1);`, pq.Array(oracleIds))
+		JOIN cards c ON c.scryfall_id = cd.scryfall_id
+		WHERE c.oracle_id = ANY($1);`, pq.Array(oracleIds))
 
 	if err != nil {
 		return nil, err

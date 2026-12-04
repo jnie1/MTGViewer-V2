@@ -318,7 +318,7 @@ func insertLogCards(c *gin.Context) {
 		objs[i] = cards.ScryfallOracleObj{ScryfallId: card.ScryfallId, OracleId: card.OracleId}
 	}
 
-	if err = cards.InsertCards(ctx, objs); err != nil {
+	if err := cards.InsertCards(ctx, objs); err != nil {
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}

@@ -37,7 +37,7 @@ func CleanupCards(ctx context.Context) error {
 	_, err := db.ExecContext(ctx, `
 		DELETE FROM cards c
 		WHERE NOT EXISTS (SELECT 1 FROM card_deposits cd WHERE cd.scryfall_id = c.scryfall_id)
-			AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.scryfall_id = c.scryfall_id)`)
+			AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.scryfall_id = c.scryfall_id);`)
 	return err
 }
 
