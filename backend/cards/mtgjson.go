@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/google/uuid"
 	mtgjson "github.com/mtgjson/mtgjson-sdk-go"
@@ -27,6 +28,16 @@ func RefreshViews(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+
+	// manually reset dir since refresh doesn't do that
+	defaultCacheDir := db.DefaultConfig().CacheDir
+	if err := os.RemoveAll(defaultCacheDir); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(defaultCacheDir, 0o755); err != nil {
+		return err
+	}
+
 	return sdk.EnsureViews(ctx, "cards", "card_identifiers", "sets", "all_prices_today")
 }
 
