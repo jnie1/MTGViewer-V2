@@ -24,7 +24,7 @@ func InsertCards(ctx context.Context, objs []ScryfallOracleObj) error {
 
 	_, err := db.ExecContext(ctx, `
 		MERGE INTO cards AS c
-		USING (VALUES `+strings.Join(vals, ",")+`) AS os (scryfall_id, oracle_id)
+		USING (VALUES `+strings.Join(vals, ", ")+`) AS os (scryfall_id, oracle_id)
 		ON c.scryfall_id = os.scryfall_id
 		WHEN NOT MATCHED THEN
 			INSERT (scryfall_id, oracle_id) VALUES (os.scryfall_id, os.oracle_id);`, args...)

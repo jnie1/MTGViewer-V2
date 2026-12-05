@@ -251,7 +251,7 @@ func LogCollectionChanges(ctx context.Context, changes []containers.ContainerCha
 				continue
 			}
 
-			vals = append(vals, fmt.Sprintf("($%d::uuid, $%d, $%d, $%d::uuid, $%d)", i+1, i+2, i+3, i+4, i+5))
+			vals = append(vals, fmt.Sprintf("($%d::uuid, $%d::integer, $%d::integer, $%d::uuid, $%d::integer)", i+1, i+2, i+3, i+4, i+5))
 			i += 5
 
 			switch {

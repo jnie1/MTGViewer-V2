@@ -289,7 +289,7 @@ func UpdateDeposits(ctx context.Context, changes []ContainerChanges) error {
 
 	_, err := db.ExecContext(ctx, `
 		MERGE INTO card_deposits AS cd
-		USING (VALUES `+strings.Join(vals, ",")+`) AS ds (container_id, scryfall_id, delta)
+		USING (VALUES `+strings.Join(vals, ", ")+`) AS ds (container_id, scryfall_id, delta)
 		ON cd.container_id = ds.container_id AND cd.scryfall_id = ds.scryfall_id
 		WHEN NOT MATCHED THEN
 			INSERT (container_id, scryfall_id, amount) VALUES (ds.container_id, ds.scryfall_id, ds.delta)
