@@ -9,7 +9,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/joho/godotenv v1.5.1
 	github.com/lib/pq v1.12.3
-	github.com/mtgjson/mtgjson-sdk-go v0.1.0
+	github.com/mtgjson/mtgjson-sdk-go v0.1.1-0.20261204185058-2c388ac4d487
 	golang.org/x/crypto v0.59.0
 )
 
