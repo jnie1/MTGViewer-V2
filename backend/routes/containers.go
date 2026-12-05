@@ -153,7 +153,7 @@ func checkPrune(c *gin.Context) {
 		c.AbortWithError(http.StatusNotFound, err)
 		return
 	}
-	scryfallIds := containers.ToScryfallIds(excess)
+	scryfallIds := cards.ToScryfallIds(excess)
 	matches, err := cards.FetchCollection(ctx, scryfallIds...)
 
 	if err != nil {
@@ -191,7 +191,7 @@ func applyPrune(c *gin.Context) {
 		return
 	}
 
-	scryfallIds := containers.ToScryfallIds(excess)
+	scryfallIds := cards.ToScryfallIds(excess)
 	prices, err := cards.FetchPrices(ctx, query.MinPrice, scryfallIds...)
 
 	if err != nil {
@@ -200,6 +200,12 @@ func applyPrune(c *gin.Context) {
 	}
 
 	changes := containers.TranslatePrune(excess, prices, query.MaxCopies, query.MinPrice)
+	inserting := containers.ToScryfallAdditions(changes)
+
+	if err := cards.InsertCards(ctx, inserting); err != nil {
+		c.AbortWithError(http.StatusInternalServerError, err)
+		return
+	}
 
 	if err := containers.UpdateDeposits(ctx, changes); err != nil {
 		c.AbortWithError(http.StatusInternalServerError, err)

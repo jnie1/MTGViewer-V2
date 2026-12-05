@@ -7,6 +7,10 @@ import (
 	"github.com/google/uuid"
 )
 
+type Scryfaller interface {
+	Scryfall() uuid.UUID
+}
+
 type ScryfallIdObj struct {
 	ScryfallId uuid.UUID `json:"scryfallId"`
 }
@@ -85,4 +89,21 @@ func FromObj(obj map[string]any) (any, error) {
 	}
 
 	return nil, ErrUnknownCardIdentifier
+}
+
+func ToScryfallIds[S Scryfaller](scrys []S) uuid.UUIDs {
+	uniqIds := make(map[uuid.UUID]struct{})
+	var v struct{}
+	for _, scry := range scrys {
+		uniqIds[scry.Scryfall()] = v
+	}
+
+	ids := make(uuid.UUIDs, len(uniqIds))
+	i := 0
+	for id := range uniqIds {
+		ids[i] = id
+		i += 1
+	}
+
+	return ids
 }
