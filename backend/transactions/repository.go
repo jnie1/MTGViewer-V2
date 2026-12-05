@@ -160,12 +160,13 @@ func GetLogsFromRange(ctx context.Context, logRange LogRange) ([]CardLogPreview,
 	return logs, nil
 }
 
-func GetCardChanges(ctx context.Context, scryfallId uuid.UUID) ([]CardLogPreview, error) {
+func GetCardChanges(ctx context.Context, oracleId uuid.UUID) ([]CardLogPreview, error) {
 	db := database.Instance()
 	row, err := db.QueryContext(ctx, `
 		SELECT t.log_group_id, t.scryfall_id, t.from_container_id, t.to_container_id, t.amount
 		FROM transactions AS t
-		WHERE t.scryfall_id = $1;`, scryfallId)
+		JOIN cards c ON c.scryfall_id = t.scryfall_id
+		WHERE c.oracle_id = $1;`, oracleId)
 
 	if err != nil {
 		return nil, err

@@ -164,7 +164,7 @@ func fetchCardHistory(c *gin.Context) {
 		return
 	}
 
-	changes, err := transactions.GetCardChanges(ctx, params.ScryfallId)
+	changes, err := transactions.GetCardChanges(ctx, cardMatches[0].OracleId)
 	if err != nil {
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
