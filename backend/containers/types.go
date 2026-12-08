@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -261,18 +262,26 @@ func FilterCards(fullCards []cards.Card, deposits []CardDeposit) []cards.Card {
 }
 
 func ToScryfallAdditions(changes []ContainerChanges) []cards.ScryfallOracleObj {
-	var adds []cards.ScryfallOracleObj
+	uniqIds := make(map[cards.ScryfallOracleObj]struct{})
+	var v struct{}
+
 	for _, change := range changes {
 		for _, req := range change.Requests {
 			if req.Delta > 0 {
-				adds = append(adds, cards.ScryfallOracleObj{
-					ScryfallId: req.ScryfallId,
-					OracleId:   req.OracleId,
-				})
+				obj := cards.ScryfallOracleObj{ScryfallId: req.ScryfallId, OracleId: req.OracleId}
+				uniqIds[obj] = v
 			}
 		}
 	}
-	return adds
+
+	ids := make([]cards.ScryfallOracleObj, len(uniqIds))
+	i := 0
+	for id := range uniqIds {
+		ids[i] = id
+		i += 1
+	}
+
+	return ids
 }
 
 func ToContainerIds[C Containerable](containers []C) []int {
