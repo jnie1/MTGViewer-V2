@@ -15,7 +15,7 @@ DROP INDEX deposits_scryfall_fk;
 DROP INDEX deposits_container_fk;
 
 DROP INDEX transactions_group_fk;
-DROP INDEX transactions_scryfall_idx;
+DROP INDEX transactions_scryfall_fk;
 
 DROP INDEX transactions_from_fk;
 DROP INDEX transactions_to_fk;
