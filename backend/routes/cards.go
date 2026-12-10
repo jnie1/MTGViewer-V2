@@ -288,44 +288,6 @@ func searchCards(c *gin.Context) {
 	c.JSON(http.StatusOK, result)
 }
 
-func insertLogCards(c *gin.Context) {
-	ctx := c.Request.Context()
-	ids, err := cards.GetLogScryfallIds(ctx)
-
-	if err != nil {
-		c.AbortWithError(http.StatusInternalServerError, err)
-		return
-	}
-
-	if len(ids) == 0 {
-		c.Status(http.StatusOK)
-		return
-	}
-
-	matches, err := cards.FetchCollection(ctx, ids...)
-	if err != nil {
-		c.AbortWithError(http.StatusInternalServerError, err)
-		return
-	}
-
-	if len(matches) == 0 {
-		c.Status(http.StatusInternalServerError)
-		return
-	}
-
-	objs := make([]cards.ScryfallOracleObj, len(matches))
-	for i, card := range matches {
-		objs[i] = cards.ScryfallOracleObj{ScryfallId: card.ScryfallId, OracleId: card.OracleId}
-	}
-
-	if err := cards.InsertCards(ctx, objs); err != nil {
-		c.AbortWithError(http.StatusInternalServerError, err)
-		return
-	}
-
-	c.Status(http.StatusOK)
-}
-
 func AddCardRoutes(router gin.IRouter) {
 	group := router.Group("/cards")
 	group.GET("/", fetchCollection)
@@ -335,5 +297,4 @@ func AddCardRoutes(router gin.IRouter) {
 	group.POST("/withdraw", auth.IsAuthorized, withdrawCards)
 	group.POST("/import", auth.IsAuthorized, auth.IsAdmin, importCards)
 	group.POST("/preprune", auth.IsAuthorized, auth.IsAdmin, pruneUpload)
-	group.POST("/backfill", auth.IsAuthorized, auth.IsAdmin, insertLogCards)
 }
