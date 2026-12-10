@@ -237,11 +237,6 @@ func withdrawCards(c *gin.Context) {
 		return
 	}
 
-	if err := cards.CleanupCards(ctx); err != nil {
-		c.AbortWithError(http.StatusInternalServerError, err)
-		return
-	}
-
 	c.JSON(http.StatusOK, result)
 }
 
