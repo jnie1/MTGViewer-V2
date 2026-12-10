@@ -71,14 +71,14 @@ func fetchCardLogs(c *gin.Context) {
 		return
 	}
 
-	containerIds := transactions.ToContainerIds(logs)
+	containerIds := containers.ToContainerIds(logs)
 	boxes, err := containers.GetContainerPreviews(ctx, containerIds)
 	if err != nil {
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return
 	}
 
-	scryfallIds := transactions.ToScryfallIds(logs)
+	scryfallIds := cards.ToScryfallIds(logs)
 	cardMatches, err := cards.FetchCollection(ctx, scryfallIds...)
 
 	if err != nil {
@@ -164,7 +164,7 @@ func fetchCardHistory(c *gin.Context) {
 		return
 	}
 
-	changes, err := transactions.GetCardChanges(ctx, params.ScryfallId)
+	changes, err := transactions.GetCardChanges(ctx, cardMatches[0].OracleId)
 	if err != nil {
 		c.AbortWithError(http.StatusInternalServerError, err)
 		return

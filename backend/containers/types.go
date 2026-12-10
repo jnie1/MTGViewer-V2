@@ -4,12 +4,17 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jnie1/MTGViewer-V2/cards"
 )
+
+type Containerable interface {
+	Container() []int
+}
 
 type ContainerEntry struct {
 	Name      string `json:"name"`
@@ -46,6 +51,14 @@ type CardDeposit struct {
 	cards.CardAmountPreview
 }
 
+func (deposit CardDeposit) Scryfall() uuid.UUID {
+	return deposit.ScryfallId
+}
+
+func (deposit CardDeposit) Container() []int {
+	return []int{deposit.ContainerId}
+}
+
 type ContainersPrunePreview struct {
 	ContainerId   int                     `json:"containerId"`
 	ContainerName string                  `json:"containerName"`
@@ -62,6 +75,10 @@ type CardRequest struct {
 	ScryfallId uuid.UUID
 	OracleId   uuid.UUID
 	Delta      int
+}
+
+func (req CardRequest) Scryfall() uuid.UUID {
+	return req.ScryfallId
 }
 
 type ContainerCard struct {
@@ -244,14 +261,20 @@ func FilterCards(fullCards []cards.Card, deposits []CardDeposit) []cards.Card {
 	return matches
 }
 
-func ToRequestScryfallIds(reqs []CardRequest) uuid.UUIDs {
-	uniqIds := make(map[uuid.UUID]struct{})
+func ToScryfallAdditions(changes []ContainerChanges) []cards.ScryfallOracleObj {
+	uniqIds := make(map[cards.ScryfallOracleObj]struct{})
 	var v struct{}
-	for _, req := range reqs {
-		uniqIds[req.ScryfallId] = v
+
+	for _, change := range changes {
+		for _, req := range change.Requests {
+			if req.Delta > 0 {
+				obj := cards.ScryfallOracleObj{ScryfallId: req.ScryfallId, OracleId: req.OracleId}
+				uniqIds[obj] = v
+			}
+		}
 	}
 
-	ids := make(uuid.UUIDs, len(uniqIds))
+	ids := make([]cards.ScryfallOracleObj, len(uniqIds))
 	i := 0
 	for id := range uniqIds {
 		ids[i] = id
@@ -261,28 +284,13 @@ func ToRequestScryfallIds(reqs []CardRequest) uuid.UUIDs {
 	return ids
 }
 
-func ToScryfallIds(deposits []CardDeposit) uuid.UUIDs {
-	uniqIds := make(map[uuid.UUID]struct{})
-	var v struct{}
-	for _, deposit := range deposits {
-		uniqIds[deposit.ScryfallId] = v
-	}
-
-	ids := make(uuid.UUIDs, len(uniqIds))
-	i := 0
-	for id := range uniqIds {
-		ids[i] = id
-		i += 1
-	}
-
-	return ids
-}
-
-func ToContainerIds(deposits []CardDeposit) []int {
+func ToContainerIds[C Containerable](containers []C) []int {
 	uniqIds := make(map[int]struct{})
 	var v struct{}
-	for _, deposit := range deposits {
-		uniqIds[deposit.ContainerId] = v
+	for _, contain := range containers {
+		for _, id := range contain.Container() {
+			uniqIds[id] = v
+		}
 	}
 
 	ids := make([]int, len(uniqIds))

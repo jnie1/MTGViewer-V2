@@ -138,7 +138,6 @@ watch(
                   :to="{
                     name: 'card',
                     params: { scryfallId: card.scryfallId },
-                    query: { search: card.name },
                   }"
                 >
                   {{ card.name }}
