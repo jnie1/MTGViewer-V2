@@ -15,7 +15,7 @@ COPY frontend ./
 RUN npm run build
 
 # Backend build stage (Go)
-FROM golang:1.25-bookworm AS backend-builder
+FROM golang:1.26-bookworm AS backend-builder
 
 WORKDIR /backend
 

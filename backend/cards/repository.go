@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/jnie1/MTGViewer-V2/database"
 )
 
@@ -39,33 +38,4 @@ func CleanupCards(ctx context.Context) error {
 		WHERE NOT EXISTS (SELECT 1 FROM card_deposits cd WHERE cd.scryfall_id = c.scryfall_id)
 			AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.scryfall_id = c.scryfall_id);`)
 	return err
-}
-
-func GetLogScryfallIds(ctx context.Context) (uuid.UUIDs, error) {
-	db := database.Instance()
-
-	row, err := db.QueryContext(ctx, `
-		SELECT DISTINCT scryfall_id
-		FROM transactions;`)
-
-	if err != nil {
-		return nil, err
-	}
-
-	defer row.Close()
-	ids := uuid.UUIDs{}
-
-	for row.Next() {
-		id := uuid.Nil
-		if err := row.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-
-	if err := row.Err(); err != nil {
-		return nil, err
-	}
-
-	return ids, nil
 }
